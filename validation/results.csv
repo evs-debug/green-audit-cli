@@ -1,0 +1,14 @@
+url,status,reason,cli_run1,cli_run2,cli_run3,cli_median,cli_valid_runs,lh_run1,lh_run2,lh_run3,lh_median,lh_valid_runs,ratio,pct_diff,cli_final_url,cli_requests,lh_final_url,lh_requests,lh_version,chrome_version,measured_at
+https://example.com,included,,2147,2147,2147,2147,3,2147,2147,2147,2147,3,1.0000,0.00,https://example.com/,2,https://example.com/,2,13.5.0,150.0.0.0,2026-10-09T04:51:10.298Z
+https://info.cern.ch,included,,2532,2532,2532,2532,3,2532,2532,2532,2532,3,1.0000,0.00,https://info.cern.ch/,2,https://info.cern.ch/,2,13.5.0,150.0.0.0,2026-10-09T04:53:24.001Z
+https://news.ycombinator.com,included,,11497,11497,11497,11497,3,11498,11498,11494,11498,3,0.9999,0.01,https://news.ycombinator.com/,7,https://news.ycombinator.com/,7,13.5.0,150.0.0.0,2026-10-09T04:54:32.906Z
+https://en.wikipedia.org/wiki/India,included,,988504,988506,988484,988504,3,1037129,1037312,1036599,1037129,3,0.9531,4.69,https://en.wikipedia.org/wiki/India,44,https://en.wikipedia.org/wiki/India,48,13.5.0,150.0.0.0,2026-10-09T04:55:52.777Z
+https://www.python.org,included,,496442,496505,496478,496478,3,496488,496569,496456,496488,3,1.0000,0.00,https://www.python.org/,26,https://www.python.org/,26,13.5.0,150.0.0.0,2026-10-09T04:57:00.117Z
+https://github.com,included,,4143566,4141621,4143435,4143435,3,5054950,5054219,5053133,5054219,3,0.8198,18.02,https://github.com/,160,https://github.com/,168,13.5.0,150.0.0.0,2026-10-09T04:58:26.297Z
+https://stackoverflow.com,included,,202780,240618,248573,240618,3,1516648,1503952,1512202,1512202,3,0.1591,84.09,https://stackoverflow.com/questions,10,https://stackoverflow.com/questions,83,13.5.0,150.0.0.0,2026-10-09T04:59:43.830Z
+https://www.mozilla.org,included,,800833,800797,800656,800797,3,798845,800938,800860,800860,3,0.9999,0.01,https://www.mozilla.org/en-US/,48,https://www.mozilla.org/en-US/,48,13.5.0,150.0.0.0,2026-10-09T05:00:55.076Z
+https://www.bbc.com,included,,3578141,3579628,3578407,3578407,3,4112063,4106379,4106391,4106391,3,0.8714,12.86,https://www.bbc.com/,197,https://www.bbc.com/,230,13.5.0,150.0.0.0,2026-10-09T05:03:12.864Z
+https://www.theguardian.com,included,,969212,968639,969692,969212,3,1037141,1037074,1036379,1037074,3,0.9346,6.54,https://www.theguardian.com/international,99,https://www.theguardian.com/international,105,13.5.0,150.0.0.0,2026-10-09T05:04:25.800Z
+https://www.amazon.in,included,,2441593,2565579,2309899,2441593,3,6463005,15770732,10341832,10341832,3,0.2361,76.39,https://www.amazon.in/,54,https://www.amazon.in/,218,13.5.0,150.0.0.0,2026-10-09T05:06:06.267Z
+https://www.flipkart.com,included,,4439831,4430632,4476226,4439831,3,4747639,4785016,4766222,4766222,3,0.9315,6.85,https://www.flipkart.com/,124,https://www.flipkart.com/,195,13.5.0,150.0.0.0,2026-10-09T05:07:44.680Z
+https://www.youtube.com,included,,3720990,3748613,3735772,3735772,3,3746132,3738737,3742937,3742937,3,0.9981,0.19,https://www.youtube.com/,135,https://www.youtube.com/,136,13.5.0,150.0.0.0,2026-10-09T05:09:12.471Z
