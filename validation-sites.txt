@@ -1,0 +1,16 @@
+https://example.com
+https://info.cern.ch
+https://news.ycombinator.com
+https://en.wikipedia.org/wiki/India
+https://www.python.org
+https://github.com
+https://stackoverflow.com
+https://www.mozilla.org
+https://www.bbc.com
+https://www.theguardian.com
+https://www.amazon.in
+https://www.flipkart.com
+https://www.youtube.com
+https://edition.cnn.com
+https://timesofindia.indiatimes.com
+https://www.nytimes.com
