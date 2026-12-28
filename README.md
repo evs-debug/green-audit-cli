@@ -87,6 +87,24 @@ node index.js <url> --runs 5       # audit 5 times and report the median (defaul
 node index.js batch <file> --runs 1  # one run per URL, the pre-median behavior
 ```
 
+### Failing a build on a grade (`--fail-on`)
+
+```bash
+node index.js <url> --fail-on C          # exit non-zero if the grade is C, D or F
+node index.js batch <file> --fail-on D   # same check for every URL in the file
+```
+
+`--fail-on <grade>` takes A, B, C, D or F and fails when the grade is that letter or worse, so it can gate a CI job. The grade is checked before any audit starts, and an invalid value exits with code 1.
+
+| Exit code | Meaning |
+|-----------|---------|
+| 0 | Every result is better than the given grade |
+| 1 | An audit failed (or `--fail-on` was given an invalid grade) |
+| 2 | At least one grade is the given letter or worse |
+| 3 | A result is **unverified** (see [Bot protection](#bot-protection)), so its grade can't be trusted either way |
+
+In batch mode, when results differ, the most serious outcome sets the exit code, in the order 2, 1, 3. A result marked possibly incomplete still counts by its grade. Without `--fail-on`, exit codes don't change.
+
 With `--runs N` (default 3), each audit loads the page N times in a fresh browser, one after another with a 2-second pause between loads, and reports the run with the median page weight. Runs that look like a block page are left out of the median, and failed runs are skipped; the audit fails only if every run fails. Reports show the range across runs, and a grade is marked **borderline** when the lightest or heaviest run would have graded differently (for example `B (borderline: runs spanned B to C)`). A cached result is reused only if it was measured with at least as many runs as requested.
 
 ### What happens on a single-URL audit

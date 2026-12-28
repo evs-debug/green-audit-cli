@@ -11,26 +11,40 @@ const { runBatch } = require('./src/batch');                              // Mem
 const { checkAuditValidity } = require('./src/auditValidity');
 const { parseRunsArg, measure, printRunProgress } = require('./src/collectRuns');
 const { formatRunSummary, formatGradeNote } = require('./src/aggregateRuns');
+const { parseFailOnArg, evaluateFailOn } = require('./src/failOn');
 
-// --runs is removed from args first, so its value can't be mistaken for
-// the URL or batch file.
-let args, runs;
+// --runs and --fail-on are removed from args first, so their values can't be
+// mistaken for the URL or batch file, and a bad value stops before auditing.
+let args, runs, failOn;
 try {
   ({ args, runs } = parseRunsArg(process.argv.slice(2)));
+  ({ args, failOn } = parseFailOnArg(args));
 } catch (err) {
   console.error(`❌ ${err.message}`);
   process.exit(1);
+}
+
+function applyFailOn(results) {
+  if (!failOn) return;
+  const { code, messages } = evaluateFailOn(results, failOn);
+  if (code === 0) {
+    console.log(`✅ --fail-on ${failOn}: passed`);
+  } else {
+    console.log(`❌ --fail-on ${failOn}: failed (exit code ${code})`);
+    messages.forEach((m) => console.log(`   - ${m}`));
+  }
+  process.exitCode = code;
 }
 
 // ── Batch mode ──────────────────────────────────────────────────────────────
 if (args[0] === 'batch') {
   const filePath = args[1];
   if (!filePath) {
-    console.log('Usage: green-audit batch <file.txt|file.csv> [--runs N] [--no-history]');
+    console.log('Usage: green-audit batch <file.txt|file.csv> [--runs N] [--no-history] [--fail-on GRADE]');
     process.exit(1);
   }
   const historyFile = args.includes('--no-history') ? undefined : HISTORY_FILE;
-  runBatch(filePath, { runs, historyFile }).catch(err => {
+  runBatch(filePath, { runs, historyFile }).then(applyFailOn, err => {
     console.error('\n❌ Batch audit failed:', err.message);
     process.exit(1);
   });
@@ -52,9 +66,10 @@ if (args[0] === 'batch') {
 
   const url = args.find((a) => !a.startsWith('--'));
   if (!url) {
-    console.log('Usage: node index.js <url> [--runs N] [--no-history] [--no-open]');
-    console.log('       node index.js batch <file.txt|file.csv> [--runs N] [--no-history]');
+    console.log('Usage: node index.js <url> [--runs N] [--no-history] [--no-open] [--fail-on GRADE]');
+    console.log('       node index.js batch <file.txt|file.csv> [--runs N] [--no-history] [--fail-on GRADE]');
     console.log('       (--runs N: audit N times and report the median; default 3, max 10)');
+    console.log('       (--fail-on GRADE: exit 2 if the grade is GRADE or worse, 3 if unverified)');
     console.log('       node index.js --history [urlFilter]');
     console.log('       node index.js --clear-history');
     console.log('       node index.js --init-config | --show-config');
@@ -152,6 +167,7 @@ if (args[0] === 'batch') {
 
       if (!args.includes('--no-open')) openReportInBrowser(htmlPath);
       console.log('\n✅ Audit complete.\n');
+      applyFailOn([{ url: normalizedUrl, grade, validity }]);
     } catch (error) {
       console.error('\n❌ Audit failed:', error.message);
       process.exit(1);
