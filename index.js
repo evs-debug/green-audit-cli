@@ -133,7 +133,7 @@ if (args[0] === 'batch') {
       data.topResources.forEach((r, i) => {
         console.log(`${i + 1}. [${r.type}] ${(r.size / 1024).toFixed(1)} KB — ${r.url.slice(0, 80)}`);
       });
-      const { jsonPath, mdPath, htmlPath } = saveReports(data, energyKwh, carbonGrams, grade, label);
+      const { jsonPath, mdPath, htmlPath } = saveReports(data, energyKwh, carbonGrams, grade, label, domLimit);
       console.log('\n' + '─'.repeat(50));
       console.log('💾 REPORTS SAVED');
       console.log('─'.repeat(50));

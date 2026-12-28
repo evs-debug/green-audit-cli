@@ -65,6 +65,20 @@ assert.doesNotMatch(htmlBlocked, /<script>alert/);
 
 assert.match(generateReport(incomplete, 0, 0.7, 'B', 'Good'), /class="validity-banner incomplete"/);
 
+// --- DOM limit: reports use the configured value, not a hardcoded 1500 ---
+const dom1200 = makeData({ domNodeCount: 1200 });
+assert.match(buildMarkdownReport(dom1200, 0, 0.7, 'B', 'Good', undefined, 1000), /⚠️ High DOM complexity \(>1000 nodes\)/);
+assert.match(buildMarkdownReport(dom1200, 0, 0.7, 'B', 'Good', undefined, 2000), /✅ DOM complexity OK/);
+const htmlDom1000 = generateReport(dom1200, 0, 0.7, 'B', 'Good', 1000);
+assert.match(htmlDom1000, /High complexity \(over 1000 nodes\)/);
+assert.match(htmlDom1000, /class="progress-fill" style="width: 100%;"/);
+const htmlDom2400 = generateReport(dom1200, 0, 0.7, 'B', 'Good', 2400);
+assert.match(htmlDom2400, /OK complexity/);
+assert.match(htmlDom2400, /class="progress-fill" style="width: 50%;"/, 'bar is a share of the configured limit');
+// No limit passed: the default of 1500 applies.
+assert.match(buildMarkdownReport(dom1200, 0, 0.7, 'B', 'Good'), /✅ DOM complexity OK/);
+assert.match(generateReport(dom1200, 0, 0.7, 'B', 'Good'), /class="progress-fill" style="width: 80%;"/);
+
 // URLs come from user input and the page, so they are escaped too.
 const evilUrl = 'https://evil.example/"><script>alert(1)</script>';
 const htmlEvil = generateReport(makeData({

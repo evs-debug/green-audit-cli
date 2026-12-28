@@ -23,4 +23,15 @@ fs.writeFileSync(path.join(dir, '.green-auditrc.json'), '{bad json');
 cfg = loadConfig({ cwd: dir });
 assert.ok(cfg._source.startsWith('defaults'));
 
+// A non-positive or non-numeric DOM limit would break the report's DOM bar.
+const warn = console.warn;
+console.warn = () => {};
+for (const bad of [0, -5, '800']) {
+  fs.writeFileSync(path.join(dir, '.green-auditrc.json'), JSON.stringify({ dom: { highComplexityNodes: bad } }));
+  cfg = loadConfig({ cwd: dir });
+  assert.ok(cfg._source.startsWith('defaults'), `highComplexityNodes ${JSON.stringify(bad)} should be rejected`);
+  assert.strictEqual(cfg.dom.highComplexityNodes, 1500);
+}
+console.warn = warn;
+
 console.log('✅ config tests passed');

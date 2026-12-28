@@ -4,6 +4,7 @@ const { describePageWeightPercentile } = require('./pageWeightPercentile');
 const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
 const { reportBaseName } = require('./url');
+const { loadConfig } = require('./config');
 
 // URLs and page titles come from the user or the audited site, so escape them.
 function escapeHtml(value) {
@@ -101,7 +102,7 @@ function impactDescription(type) {
 /**
  * Generates a self-contained HTML report with inline CSS and dynamic data.
  */
-function generateReport(data, energyKwh, carbonGrams, grade, label) {
+function generateReport(data, energyKwh, carbonGrams, grade, label, domLimit = loadConfig().dom.highComplexityNodes) {
   const rating = getRatingInfo(grade);
   const weightComparison = describePageWeightPercentile(data.totalBytes);
   const validity = checkAuditValidity(data);
@@ -123,7 +124,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
   const transferSizeMB = transferSizeKB >= 1024
     ? (transferSizeKB / 1024).toFixed(2) + ' MB'
     : transferSizeKB.toFixed(1) + ' KB';
-  const domPct = Math.min((data.domNodeCount / 1500) * 100, 100);
+  const domPct = Math.min((data.domNodeCount / domLimit) * 100, 100);
   const heapPct = Math.min((data.jsHeapUsed / (50 * 1024 * 1024)) * 100, 100);
   const scriptDurationMs = (data.scriptDuration * 1000).toFixed(0);
   const heapMB = (data.jsHeapUsed / 1024 / 1024).toFixed(2);
@@ -414,7 +415,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
                                     <span class="breakdown-label"><span>DOM Nodes</span><span style="font-weight: 600;">${data.domNodeCount}</span></span>
                                 </div>
                                 <div class="progress-track"><div class="progress-fill" style="width: ${domPct}%;"></div></div>
-                                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">${data.domNodeCount > 1500 ? 'High complexity (over 1500 nodes)' : 'OK complexity'}</p>
+                                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">${data.domNodeCount > domLimit ? `High complexity (over ${domLimit} nodes)` : 'OK complexity'}</p>
                             </div>
                             <div>
                                 <div class="breakdown-row" style="padding-top: 0;">
@@ -455,13 +456,14 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
 /**
  * Saves the HTML report to the reports directory with a timestamped filename.
  */
-function saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName = reportBaseName(data.url)) {
+function saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName = reportBaseName(data.url),
+  domLimit = loadConfig().dom.highComplexityNodes) {
   const dir = path.join(process.cwd(), 'reports');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
   const htmlPath = path.join(dir, `${baseName}.html`);
 
-  const htmlContent = generateReport(data, energyKwh, carbonGrams, grade, label);
+  const htmlContent = generateReport(data, energyKwh, carbonGrams, grade, label, domLimit);
   fs.writeFileSync(htmlPath, htmlContent);
 
   console.log(`HTML report saved: ${htmlPath}`);

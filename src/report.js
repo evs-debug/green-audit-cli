@@ -2,10 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const { saveHtmlReport } = require('./htmlReport');
 const { reportBaseName } = require('./url');
+const { loadConfig } = require('./config');
 const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
 
-function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity = checkAuditValidity(data)) {
+function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity = checkAuditValidity(data),
+  domLimit = loadConfig().dom.highComplexityNodes) {
   const lines = [];
   lines.push(`# Green Audit Report`);
   lines.push(`**URL:** ${data.url}`);
@@ -33,7 +35,7 @@ function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validit
   lines.push(``);
   lines.push(`## DOM Complexity`);
   lines.push(`- DOM nodes: ${data.domNodeCount}`);
-  lines.push(`- ${data.domNodeCount > 1500 ? '⚠️ High DOM complexity (>1500 nodes)' : '✅ DOM complexity OK'}`);
+  lines.push(`- ${data.domNodeCount > domLimit ? `⚠️ High DOM complexity (>${domLimit} nodes)` : '✅ DOM complexity OK'}`);
   lines.push(``);
   lines.push(`## JS Execution`);
   lines.push(`- Script duration: ${(data.scriptDuration * 1000).toFixed(0)} ms`);
@@ -60,7 +62,7 @@ function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validit
   return lines.join('\n');
 }
 
-function saveReports(data, energyKwh, carbonGrams, grade, label) {
+function saveReports(data, energyKwh, carbonGrams, grade, label, domLimit = loadConfig().dom.highComplexityNodes) {
   const dir = path.join(process.cwd(), 'reports');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
 
@@ -71,9 +73,9 @@ function saveReports(data, energyKwh, carbonGrams, grade, label) {
 
   const validity = checkAuditValidity(data);
   fs.writeFileSync(jsonPath, JSON.stringify({ data, energyKwh, carbonGrams, grade, label, validity }, null, 2));
-  fs.writeFileSync(mdPath, buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity));
+  fs.writeFileSync(mdPath, buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity, domLimit));
 
-  const htmlPath = saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName);
+  const htmlPath = saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName, domLimit);
 
   return { jsonPath, mdPath, htmlPath };
 }

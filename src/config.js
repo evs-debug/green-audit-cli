@@ -76,6 +76,11 @@ function validate(cfg) {
       throw new Error(`${key} must be an object`);
     }
   }
+  if (cfg.dom && cfg.dom.highComplexityNodes !== undefined) {
+    if (typeof cfg.dom.highComplexityNodes !== 'number' || cfg.dom.highComplexityNodes <= 0) {
+      throw new Error('dom.highComplexityNodes must be a positive number');
+    }
+  }
   if (cfg.cache && cfg.cache.ttlHours !== undefined) {
     if (typeof cfg.cache.ttlHours !== 'number' || cfg.cache.ttlHours <= 0) {
       throw new Error('cache.ttlHours must be a positive number');
