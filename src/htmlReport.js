@@ -3,6 +3,7 @@ const path = require('path');
 const { describePageWeightPercentile } = require('./pageWeightPercentile');
 const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
+const { reportBaseName } = require('./url');
 
 // Page titles come from the audited site, so escape anything page-controlled.
 function escapeHtml(value) {
@@ -454,13 +455,11 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
 /**
  * Saves the HTML report to the reports directory with a timestamped filename.
  */
-function saveHtmlReport(data, energyKwh, carbonGrams, grade, label) {
+function saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName = reportBaseName(data.url)) {
   const dir = path.join(process.cwd(), 'reports');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
-  const hostname = data.url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '-').toLowerCase();
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const htmlPath = path.join(dir, `${hostname}-${timestamp}.html`);
+  const htmlPath = path.join(dir, `${baseName}.html`);
 
   const htmlContent = generateReport(data, energyKwh, carbonGrams, grade, label);
   fs.writeFileSync(htmlPath, htmlContent);

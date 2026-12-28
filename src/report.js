@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { saveHtmlReport } = require('./htmlReport');
+const { reportBaseName } = require('./url');
 const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
 
@@ -63,9 +64,7 @@ function saveReports(data, energyKwh, carbonGrams, grade, label) {
   const dir = path.join(process.cwd(), 'reports');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
 
-  const hostname = data.url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '-').toLowerCase();
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const baseName = `${hostname}-${timestamp}`;
+  const baseName = reportBaseName(data.url);
 
   const jsonPath = path.join(dir, `${baseName}.json`);
   const mdPath = path.join(dir, `${baseName}.md`);
@@ -74,7 +73,7 @@ function saveReports(data, energyKwh, carbonGrams, grade, label) {
   fs.writeFileSync(jsonPath, JSON.stringify({ data, energyKwh, carbonGrams, grade, label, validity }, null, 2));
   fs.writeFileSync(mdPath, buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity));
 
-  const htmlPath = saveHtmlReport(data, energyKwh, carbonGrams, grade, label);
+  const htmlPath = saveHtmlReport(data, energyKwh, carbonGrams, grade, label, baseName);
 
   return { jsonPath, mdPath, htmlPath };
 }
