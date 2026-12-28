@@ -24,7 +24,7 @@ Functional — single-URL audits, batch auditing, configurable thresholds, and a
 
 ## Requirements
 
-- Node.js (v16 or newer)
+- Node.js (v22.12 or newer, required by Puppeteer)
 - Internet connection (to load the audited page)
 
 ## Installation
