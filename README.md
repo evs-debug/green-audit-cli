@@ -58,6 +58,7 @@ node index.js batch <file.txt|file.csv>
 ```
 
 Audits every URL in the file and prints a side-by-side comparison of grades and footprints.
+Each verified result is also added to `history.csv`; pass `--no-history` to skip that.
 
 ### Configuration
 

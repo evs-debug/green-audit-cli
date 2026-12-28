@@ -11,6 +11,7 @@ const { loadCachedAnalysis, saveCachedAnalysis } = require('./cache');
 const { checkAuditValidity } = require('./auditValidity');
 const { measure, printRunProgress } = require('./collectRuns');
 const { formatRange } = require('./aggregateRuns');
+const { appendHistory } = require('./history');
 
 function parseInputFile(filePath) {
   let content;
@@ -47,8 +48,9 @@ function parseInputFile(filePath) {
 
 // `analyze` and `sleep` are injectable so tests can substitute fakes for
 // puppeteer and the pause between runs. runs defaults to 1 here; the CLI
-// passes its own default (see collectRuns.js).
-async function auditOne(rawUrl, { analyze = analyzePage, runs = 1, sleep } = {}) {
+// passes its own default (see collectRuns.js). History is only written when
+// a historyFile is given, so library and test callers don't touch history.csv.
+async function auditOne(rawUrl, { analyze = analyzePage, runs = 1, sleep, historyFile } = {}) {
   const normalizedUrl = normalizeUrl(rawUrl);
 
   let data = loadCachedAnalysis(normalizedUrl, undefined, { minRuns: runs });
@@ -70,6 +72,8 @@ async function auditOne(rawUrl, { analyze = analyzePage, runs = 1, sleep } = {})
   }
 
   saveReports(data, energyKwh, carbonGrams, grade, label);
+  // Same rule as single-URL mode: suspect grades stay out of history.
+  if (historyFile && !validity.suspect) appendHistory(normalizedUrl, data, carbonGrams, grade, fromCache, historyFile);
 
   return {
     url: normalizedUrl,
@@ -104,7 +108,7 @@ function printComparisonTable(results) {
   console.log('─'.repeat(70) + '\n');
 }
 
-async function runBatch(filePath, { analyze = analyzePage, runs = 1, sleep } = {}) {
+async function runBatch(filePath, { analyze = analyzePage, runs = 1, sleep, historyFile } = {}) {
   const urls = parseInputFile(filePath);
 
   if (urls.length === 0) {
@@ -118,7 +122,7 @@ async function runBatch(filePath, { analyze = analyzePage, runs = 1, sleep } = {
   for (const rawUrl of urls) {
     try {
       console.log(`→ Auditing ${rawUrl}...`);
-      const result = await auditOne(rawUrl, { analyze, runs, sleep });
+      const result = await auditOne(rawUrl, { analyze, runs, sleep, historyFile });
       results.push(result);
     } catch (err) {
       console.log(`   ❌ Failed: ${err.message}`);
@@ -132,7 +136,9 @@ async function runBatch(filePath, { analyze = analyzePage, runs = 1, sleep } = {
   const htmlPath = saveBatchHtmlReport(results);
   console.log(`💾 Batch reports saved:`);
   console.log(`   Markdown: ${mdPath}`);
-  console.log(`   HTML:     ${htmlPath}\n`);
+  console.log(`   HTML:     ${htmlPath}`);
+  if (historyFile) console.log(`   History:  ${historyFile}  (view with: node index.js --history)`);
+  console.log();
   return results;
 }
 

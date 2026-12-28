@@ -6,7 +6,7 @@ const { normalizeUrl } = require('./src/url');
 const { openReportInBrowser } = require('./src/openReport');
 const { loadCachedAnalysis, saveCachedAnalysis } = require('./src/cache');
 const { loadConfig, writeSampleConfig } = require('./src/config');        // Member 4
-const { appendHistory, printHistory, clearHistory } = require('./src/history'); // Member 5
+const { HISTORY_FILE, appendHistory, printHistory, clearHistory } = require('./src/history'); // Member 5
 const { runBatch } = require('./src/batch');                              // Member 3 (batch CLI)
 const { checkAuditValidity } = require('./src/auditValidity');
 const { parseRunsArg, measure, printRunProgress } = require('./src/collectRuns');
@@ -26,10 +26,11 @@ try {
 if (args[0] === 'batch') {
   const filePath = args[1];
   if (!filePath) {
-    console.log('Usage: green-audit batch <file.txt|file.csv> [--runs N]');
+    console.log('Usage: green-audit batch <file.txt|file.csv> [--runs N] [--no-history]');
     process.exit(1);
   }
-  runBatch(filePath, { runs }).catch(err => {
+  const historyFile = args.includes('--no-history') ? undefined : HISTORY_FILE;
+  runBatch(filePath, { runs, historyFile }).catch(err => {
     console.error('\n❌ Batch audit failed:', err.message);
     process.exit(1);
   });
@@ -52,7 +53,7 @@ if (args[0] === 'batch') {
   const url = args.find((a) => !a.startsWith('--'));
   if (!url) {
     console.log('Usage: node index.js <url> [--runs N] [--no-history] [--no-open]');
-    console.log('       node index.js batch <file.txt|file.csv> [--runs N]');
+    console.log('       node index.js batch <file.txt|file.csv> [--runs N] [--no-history]');
     console.log('       (--runs N: audit N times and report the median; default 3, max 10)');
     console.log('       node index.js --history [urlFilter]');
     console.log('       node index.js --clear-history');

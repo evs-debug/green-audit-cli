@@ -13,6 +13,7 @@ const { generateBatchReport } = require('../src/batchHtmlReport');
 const { runBatch } = require('../src/batch');
 const { normalizeUrl } = require('../src/url');
 const { checkAuditValidity } = require('../src/auditValidity');
+const { readHistory } = require('../src/history');
 
 function makeData(overrides = {}) {
   return {
@@ -149,11 +150,14 @@ assert.match(generateBatchReport([results[0]]), /No verified results to summariz
   };
 
   const log = console.log;
+  const historyFile = path.join(tmp, 'history.csv');
   let batchResults;
   process.chdir(tmp);
   try {
     console.log = () => {};
-    batchResults = await runBatch(urlsFile, { analyze: fakeAnalyze });
+    batchResults = await runBatch(urlsFile, { analyze: fakeAnalyze, historyFile });
+    // Without a historyFile, nothing is added.
+    await runBatch(urlsFile, { analyze: fakeAnalyze });
   } finally {
     console.log = log;
     process.chdir(originalCwd);
@@ -167,6 +171,12 @@ assert.match(generateBatchReport([results[0]]), /No verified results to summariz
   const blockedResult = batchResults.find((r) => r.url === normalizeUrl('https://blocked.example'));
   assert.strictEqual(blockedResult.validity.suspect, true);
   assert.strictEqual(blockedResult.mainDocumentStatus, 200);
+
+  // Batch audits reach history; suspect and failed ones don't.
+  const history = readHistory(historyFile);
+  assert.deepStrictEqual(history.map((r) => r.url), [normalizeUrl('https://ok.example')]);
+  assert.strictEqual(history[0].grade, batchResults.find((r) => r.url === normalizeUrl('https://ok.example')).grade);
+  assert.strictEqual(history[0].cached, 'no');
 
   // Suspect audits are not cached; verified ones are.
   const cache = JSON.parse(fs.readFileSync(path.join(tmp, 'reports', '.analysis-cache.json'), 'utf8'));
