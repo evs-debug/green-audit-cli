@@ -5,6 +5,7 @@ const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
 const { reportBaseName } = require('./url');
 const { loadConfig } = require('./config');
+const { buildFixFirst, FIX_FIRST_NOTES } = require('./fixFirst');
 
 // URLs and page titles come from the user or the audited site, so escape them.
 function escapeHtml(value) {
@@ -97,6 +98,39 @@ function impactDescription(type) {
     media: 'Large media files are very expensive to transfer and play, driving up CO2 emissions per view.'
   };
   return map[type] || 'This resource contributes to a heavier page load and higher energy consumption.';
+}
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+
+function fixFirstHtml(data, validity) {
+  const fix = buildFixFirst(data, validity);
+  let body;
+  if (fix.skipped) {
+    body = `<p class="fix-note">Skipped. ${escapeHtml(fix.skipped)}</p>`;
+  } else if (fix.transfers.length === 0 && fix.unusedJs.length === 0) {
+    body = '<p class="fix-note">No large transfers or large blocks of unused JavaScript stood out on this load.</p>';
+  } else {
+    const label = (item) => (item.isUrl
+      ? `<code class="fix-url" title="${escapeHtml(item.url)}">${escapeHtml(item.label)}</code>`
+      : escapeHtml(item.label));
+    const transfers = fix.transfers.length ? `
+                <h4>Largest transfers</h4>
+                <p class="fix-note">${escapeHtml(FIX_FIRST_NOTES.transfers)}</p>
+                <ol class="fix-list">${fix.transfers.map((t) => `
+                    <li><strong>${kb(t.bytes)} transferred</strong> <span class="fix-type">${escapeHtml(t.type)}</span> ${label(t)}
+                        <p>${escapeHtml(t.advice)}${t.unusedPercent !== null ? ` ${t.unusedPercent.toFixed(0)}% of its code didn't run on load (see below).` : ''}</p></li>`).join('')}
+                </ol>` : '';
+    const unusedJs = fix.unusedJs.length ? `
+                <h4>Unused JavaScript</h4>
+                <p class="fix-note">${escapeHtml(FIX_FIRST_NOTES.unusedJs)}</p>
+                <ol class="fix-list">${fix.unusedJs.map((u) => `
+                    <li><strong>Up to ${kb(u.unusedBytes)}</strong> of code unused on load (${u.unusedPercent.toFixed(0)}%${Number.isFinite(u.totalBytes) ? ` of ${kb(u.totalBytes)}` : ''}) ${label(u)}</li>`).join('')}
+                </ol>` : '';
+    body = transfers + unusedJs;
+  }
+  return `<div class="glass-card fix-first">
+                <h3 class="serif">What to fix first</h3>${body}
+            </div>`;
 }
 
 /**
@@ -262,6 +296,15 @@ function generateReport(data, energyKwh, carbonGrams, grade, label, domLimit = l
         .back-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); cursor: pointer; margin-bottom: 1.5rem; text-decoration: none;}
         .back-link:hover { color: var(--text-main); }
         .details-layout { display: grid; grid-template-columns: 300px 1fr; gap: 2rem; }
+        .fix-first { padding: 1.5rem; margin-bottom: 2rem; }
+        .fix-first h3 { margin-bottom: 1rem; }
+        .fix-first h4 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+        .fix-note { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem; }
+        .fix-list { padding-left: 1.25rem; }
+        .fix-list li { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+        .fix-list li p { font-size: 0.85rem; color: var(--text-muted); }
+        .fix-type { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary-green); }
+        .fix-url { font-size: 0.8rem; }
         .impact-card { background: white; }
         .impact-item { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 1.2rem; }
         .impact-item svg { width: 24px; color: var(--primary-green); flex-shrink: 0;}
@@ -369,6 +412,8 @@ function generateReport(data, energyKwh, carbonGrams, grade, label, domLimit = l
 
             <h1 class="serif page-title">Detailed Analysis</h1>
             <p class="page-subtitle">A comprehensive breakdown of where your webpage's emissions come from and how to improve them.</p>
+
+            ${fixFirstHtml(data, validity)}
 
             <div class="details-layout">
                 <div>

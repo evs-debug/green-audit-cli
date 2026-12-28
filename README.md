@@ -15,6 +15,7 @@ Functional — single-URL audits, batch auditing, configurable thresholds, and a
 -  Detects unused JavaScript (dead code waste) via the Chrome Coverage API
 -  Estimates the carbon footprint per page view (CO₂e)
 -  Calculates a green score grade (A–F)
+-  "What to fix first" list in the HTML and Markdown reports: the largest transfers and the most unused JavaScript, each ranked by measured bytes
 -  Generates a self-contained HTML report, plus Markdown and JSON exports
 -  Auto-opens the HTML report in your browser after the audit
 -  Caches results per URL so repeat audits are instant

@@ -3,8 +3,53 @@ const path = require('path');
 const { saveHtmlReport } = require('./htmlReport');
 const { reportBaseName } = require('./url');
 const { loadConfig } = require('./config');
+const { buildFixFirst, FIX_FIRST_NOTES } = require('./fixFirst');
 const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
+
+// Wraps page-controlled text in a code span whose fence is longer than any
+// backtick run inside it, so the text can't close the span or inject markup.
+function mdCode(text) {
+  const s = String(text).replace(/[\r\n]+/g, ' ');
+  const longest = Math.max(0, ...(s.match(/`+/g) || []).map((run) => run.length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = s.startsWith('`') || s.endsWith('`') ? ' ' : '';
+  return `${fence}${pad}${s}${pad}${fence}`;
+}
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+
+function buildFixFirstMarkdown(data, validity) {
+  const fix = buildFixFirst(data, validity);
+  const lines = ['## What to fix first', ''];
+  if (fix.skipped) {
+    lines.push(`Skipped. ${fix.skipped}`, '');
+    return lines;
+  }
+  if (fix.transfers.length === 0 && fix.unusedJs.length === 0) {
+    lines.push('No large transfers or large blocks of unused JavaScript stood out on this load.', '');
+    return lines;
+  }
+  const label = (item) => (item.isUrl ? mdCode(item.label) : item.label);
+  if (fix.transfers.length) {
+    lines.push('### Largest transfers', '', `_${FIX_FIRST_NOTES.transfers}_`, '');
+    fix.transfers.forEach((t, i) => {
+      const unused = t.unusedPercent !== null ? ` ${t.unusedPercent.toFixed(0)}% of its code didn't run on load (see below).` : '';
+      lines.push(`${i + 1}. **${kb(t.bytes)} transferred** [${t.type}] ${label(t)}  `);
+      lines.push(`   ${t.advice}${unused}`);
+    });
+    lines.push('');
+  }
+  if (fix.unusedJs.length) {
+    lines.push('### Unused JavaScript', '', `_${FIX_FIRST_NOTES.unusedJs}_`, '');
+    fix.unusedJs.forEach((u, i) => {
+      const of = Number.isFinite(u.totalBytes) ? ` of ${kb(u.totalBytes)}` : '';
+      lines.push(`${i + 1}. **Up to ${kb(u.unusedBytes)}** of code unused on load (${u.unusedPercent.toFixed(0)}%${of}) ${label(u)}`);
+    });
+    lines.push('');
+  }
+  return lines;
+}
 
 function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validity = checkAuditValidity(data),
   domLimit = loadConfig().dom.highComplexityNodes) {
@@ -25,6 +70,7 @@ function buildMarkdownReport(data, energyKwh, carbonGrams, grade, label, validit
   }
   lines.push(`## Green Score: ${grade} — ${label}${formatGradeNote(validity, data.runStats)}`);
   lines.push(``);
+  lines.push(...buildFixFirstMarkdown(data, validity));
   lines.push(`## Page Weight`);
   lines.push(`- Total transferred: ${(data.totalBytes / 1024).toFixed(1)} KB`);
   if (data.runStats) lines.push(`- Runs: ${formatRunSummary(data.runStats)}`);
@@ -80,4 +126,4 @@ function saveReports(data, energyKwh, carbonGrams, grade, label, domLimit = load
   return { jsonPath, mdPath, htmlPath };
 }
 
-module.exports = { saveReports, buildMarkdownReport };
+module.exports = { saveReports, buildMarkdownReport, mdCode };
