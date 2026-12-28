@@ -65,6 +65,24 @@ assert.doesNotMatch(htmlBlocked, /<script>alert/);
 
 assert.match(generateReport(incomplete, 0, 0.7, 'B', 'Good'), /class="validity-banner incomplete"/);
 
+// URLs come from user input and the page, so they are escaped too.
+const evilUrl = 'https://evil.example/"><script>alert(1)</script>';
+const htmlEvil = generateReport(makeData({
+  url: evilUrl, finalUrl: evilUrl,
+  topResources: [{ url: "https://cdn.example/a/Tom&Jerry's.js", type: 'script', size: 2048 }],
+  jsWaste: [{ url: "https://cdn.example/a/Tom&Jerry's.js", unusedBytes: 1024, unusedPercent: 50 }],
+}), 0.001, 0.7, 'B', 'Good');
+assert.doesNotMatch(htmlEvil, /<script>alert/);
+assert.match(htmlEvil, /<title>GreenAudit Report for https:\/\/evil\.example\/&quot;&gt;&lt;script&gt;/);
+assert.match(htmlEvil, /Report generated for: <strong>https:\/\/evil\.example\/&quot;&gt;&lt;script&gt;/);
+assert.match(htmlEvil, /Script — Tom&amp;Jerry&#39;s/);
+assert.doesNotMatch(htmlEvil, /Tom&Jerry/);
+
+const evilBatchHtml = generateBatchReport([
+  { url: evilUrl, grade: 'B', carbonGrams: 0.7, totalKB: 100, mainDocumentStatus: 200, finalUrl: evilUrl, validity: checkAuditValidity(ok) },
+]);
+assert.doesNotMatch(evilBatchHtml, /<script>alert/, 'batch best/worst cards must escape the URL');
+
 // --- Batch summary: suspect excluded from stats, annotated in table ---
 const results = [
   { url: 'https://blocked.example', grade: 'A', carbonGrams: 0.05, totalKB: 150, mainDocumentStatus: 200, finalUrl: 'https://blocked.example', validity: checkAuditValidity(blocked) },

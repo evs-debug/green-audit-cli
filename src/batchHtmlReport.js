@@ -3,7 +3,7 @@ const path = require('path');
 const { summarizeBatch, gradeNote } = require('./batchReport');
 const { formatRange } = require('./aggregateRuns');
 
-// Page-controlled strings (final URLs, error text) are escaped.
+// URLs and page-controlled strings (final URLs, error text) are escaped.
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -104,11 +104,11 @@ function generateBatchReport(results) {
       </div>
       <div class="summary-item">
         <div class="label">Greenest</div>
-        <div class="value" style="color:${gradeColor(best.grade)}">${best.grade} \u2014 ${best.url}</div>
+        <div class="value" style="color:${gradeColor(best.grade)}">${best.grade} \u2014 ${escapeHtml(best.url)}</div>
       </div>
       <div class="summary-item">
         <div class="label">Heaviest</div>
-        <div class="value" style="color:${gradeColor(worst.grade)}">${worst.grade} \u2014 ${worst.url}</div>
+        <div class="value" style="color:${gradeColor(worst.grade)}">${worst.grade} \u2014 ${escapeHtml(worst.url)}</div>
       </div>
       ${suspectCount ? `<p class="excluded-note">${suspectCount} unverified result${suspectCount === 1 ? '' : 's'} excluded from these figures (likely a block or challenge page).</p>` : ''}
     </div>` : (succeeded.length > 0 ? `

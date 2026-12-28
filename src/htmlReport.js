@@ -5,7 +5,7 @@ const { checkAuditValidity } = require('./auditValidity');
 const { formatRunSummary, formatGradeNote } = require('./aggregateRuns');
 const { reportBaseName } = require('./url');
 
-// Page titles come from the audited site, so escape anything page-controlled.
+// URLs and page titles come from the user or the audited site, so escape them.
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -136,7 +136,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GreenAudit Report for ${data.url}</title>
+    <title>GreenAudit Report for ${escapeHtml(data.url)}</title>
     <style>
         :root {
             --primary-green: #059669;
@@ -294,7 +294,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-green)"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
             GreenAudit.
         </div>
-        <div class="report-meta">Report generated for: <strong>${data.url}</strong>${finalUrlNote} &middot; HTTP ${statusText}</div>
+        <div class="report-meta">Report generated for: <strong>${escapeHtml(data.url)}</strong>${finalUrlNote} &middot; HTTP ${statusText}</div>
     </header>
 
     <div class="container">
@@ -393,7 +393,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
         <div>
           <h4>${f.unusedPercent.toFixed(1)}% unused</h4>
-          <p><strong>${name}</strong> — ${(f.unusedBytes / 1024).toFixed(1)} KB wasted</p>
+          <p><strong>${escapeHtml(name)}</strong> — ${(f.unusedBytes / 1024).toFixed(1)} KB wasted</p>
         </div>
       </div>`;
                             }).join('')}
@@ -437,7 +437,7 @@ function generateReport(data, energyKwh, carbonGrams, grade, label) {
                           const pct = data.totalBytes > 0 ? ((r.size / data.totalBytes) * 100).toFixed(1) : 0;
                           return `<div class="breakdown-row">
           <div>
-            <span class="breakdown-label"><span>${i + 1}. ${describeResource(r)}</span><span style="font-weight: 600;">${sizeKB} KB</span></span>
+            <span class="breakdown-label"><span>${i + 1}. ${escapeHtml(describeResource(r))}</span><span style="font-weight: 600;">${sizeKB} KB</span></span>
             <div class="impact-desc">${impactDescription(r.type)}</div>
           </div>
         </div>
